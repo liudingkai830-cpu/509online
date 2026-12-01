@@ -228,6 +228,7 @@
     const a=(currentActions||[]).find(x=>x.key===key);
     if(a){ a.fn(); setTimeout(renderActions,0); return; }
     if(key==='X'){ IX.wake(); return; }
+    if(key==='C' && IX.state && IX.state.mode==='sit'){ IX.escape(); return; }
     if(key==='F'){ HINT.show('走近一点，对准物件再按 F',1400); return; }
     if(key==='Z'){ HINT.show('走到下铺床边，按 Z 躺下',1600); return; }
   }
