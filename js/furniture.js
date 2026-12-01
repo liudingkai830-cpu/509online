@@ -79,11 +79,7 @@
     panel.position.set(side<0?x1-0.015:x0+0.015,1.12,z0+0.03);
     displaceCloth(panel,0.026,0.02); panel.castShadow=true; cg.add(panel);
     const panelTop=panel.clone(); panelTop.position.y=1.885; panelTop.scale.y=0.62; cg.add(panelTop);
-    // 白色边条
-    const trimMat=std({color:0xe7e5dc,roughness:.95,side:THREE.DoubleSide});
-    const t1=new THREE.Mesh(new THREE.PlaneGeometry(1.94,0.035,10,1),trimMat);
-    t1.rotation.y=panel.rotation.y; t1.position.set(panel.position.x,1.66,panel.position.z+0); cg.add(t1);
-    const t2=t1.clone(); t2.position.y=2.02; cg.add(t2);
+    // 原来的白色床帘边条与帘面完全共面，会 z-fighting 成一条闪动的白杆，已取消
     // 铺尾帘
     const foot=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0-0.04,1.10,8,8),curtainMat);
     foot.position.set(mx,1.12,z1-0.03);
@@ -682,8 +678,7 @@
 
     // 饮水机
     buildWaterDispenser();
-    // 吉他
-    buildGuitar();
+    // 原阳台角落的吉他只露出琴颈，远看像一根黑白条纹的杆子，已移除
     // 吊扇
     buildCeilingFan();
     // 门边的垃圾桶
@@ -872,11 +867,11 @@
     const g=new THREE.Group(); g.position.set(0.22,1.29,-4.58); S.add(g);
     cyl(g,0.042,0.038,0.11,10,std({color:0xdfe0d8,roughness:.45}),0,0.055,0);
     cyl(g,0.036,0.036,0.008,10,std({color:0xe9e5d8,roughness:.4}),0,0.113,0);
-    // 两支牙刷
+    // 两支牙刷：加粗一点，避免远看像两根不清不楚的细杆
     for(let i=0;i<2;i++){
-      const h=box(g,0.012,0.15,0.012,std({color:i?0x4f8fa8:0xd47a6a,roughness:.5}),-0.012+i*0.024,0.17,0);
-      h.rotation.z=(i?0.18:-0.16);
-      box(g,0.014,0.03,0.018,std({color:0xe8e4d8,roughness:.6}),-0.012+i*0.024+(i?0.024:-0.022),0.245,0.004);
+      const h=box(g,0.016,0.12,0.016,std({color:i?0x4f8fa8:0xd47a6a,roughness:.55}),-0.014+i*0.028,0.155,0);
+      h.rotation.z=(i?0.16:-0.14);
+      box(g,0.018,0.032,0.022,std({color:0xe8e4d8,roughness:.6}),-0.014+i*0.028+(i?0.021:-0.019),0.222,0.004);
     }
     pick(g,'brush',new THREE.Vector3(0.22,1.38,-4.58));
   }
