@@ -34,6 +34,7 @@
     P.locked=o.locked!==false;
     if(P.mode==='lie'){ document.getElementById('blanketEdge').style.opacity='0.62'; }
     else { document.getElementById('blanketEdge').style.opacity='0'; }
+    refreshUI();
   }
   function stand(o){
     const p=o||{};
@@ -282,11 +283,17 @@
       fade.style.transition=old||'opacity 1.55s ease';
     }
     if(P && P.mode!=='walk'){
-      stand(P.mode==='lie'?(st.lieStand||{x:-0.48,z:-1.12}):{x:P.pos.x,z:P.pos.z});
+      if(P.mode==='lie') stand(st.lieStand||{x:-0.48,z:-1.12});
+      else if(P.mode==='sit') stand(st.sitStand||{x:P.pos.x,z:P.pos.z});
+      else if(P.mode==='desk') stand(st.deskStand||{x:P.pos.x,z:P.pos.z});
+      else if(P.mode==='pc') leavePC();
+      else if(P.mode==='shower') leaveShower();
+      else if(P.mode==='wash') leaveSink();
+      else if(P.mode==='toilet') toiletStand();
+      else stand({x:P.pos.x,z:P.pos.z});
     }
     document.getElementById('blanketEdge').style.opacity='0';
     if(wasSleeping) hint('醒了',1200);
-    else if(P && P.mode==='walk') hint('已经醒着',900);
     refreshUI();
   }
 
@@ -404,15 +411,16 @@
   /* ---------- 电脑 / 手机 / 作业 ---------- */
   function sitChair(id){
     const map={
-      chairL1:{x:-0.80,z:1.92,yaw:Math.PI/2,stand:{x:-0.52,z:1.92}},
-      chairL2:{x:-0.84,z:0.86,yaw:Math.PI/2,stand:{x:-0.56,z:0.86}},
-      chairR2:{x:0.86,z:0.80,yaw:-Math.PI/2,stand:{x:0.58,z:0.80}},
-      chairGaming:{x:0.82,z:1.88,yaw:-Math.PI/2,stand:{x:0.54,z:1.88}},
-      chairWood:{x:1.34,z:3.12,yaw:Math.PI/2,stand:{x:0.96,z:3.12}}
+      chairL1:{x:-0.80,z:1.92,yaw:Math.PI/2,stand:{x:-0.30,z:1.92}},
+      chairL2:{x:-0.84,z:0.86,yaw:Math.PI/2,stand:{x:-0.34,z:0.86}},
+      chairR2:{x:0.86,z:0.80,yaw:-Math.PI/2,stand:{x:0.36,z:0.80}},
+      chairGaming:{x:0.82,z:1.88,yaw:-Math.PI/2,stand:{x:0.32,z:1.88}},
+      chairWood:{x:1.34,z:3.12,yaw:Math.PI/2,stand:{x:0.82,z:3.12}}
     };
     const c=map[id]; if(!c) return;
     if(st.sitting===id){ stand({x:c.stand.x,z:c.stand.z}); return; }
     st.sitting=id; st.mode='sit';
+    st.sitStand={x:c.stand.x,z:c.stand.z};
     go({x:c.x,z:c.z,eye:1.08,yaw:c.yaw,pitch:-0.03,mode:'sit',locked:true},0.65);
     if(window.SFX) SFX.fabric();
   }
@@ -432,17 +440,17 @@
   function leavePC(){
     const pc=st.pc, sitting=st.sitting;
     st.mode='walk'; st.pc=null; st.sitting=null;
-    let p={x:-0.52,z:1.92};
-    if(pc==='laptopR2'||sitting==='chairR2') p={x:0.58,z:0.84};
-    if(pc==='laptopR1'||sitting==='chairGaming') p={x:0.54,z:1.86};
+    let p={x:-0.30,z:1.92};
+    if(pc==='laptopR2'||sitting==='chairR2') p={x:0.36,z:0.80};
+    if(pc==='laptopR1'||sitting==='chairGaming') p={x:0.32,z:1.88};
     stand(p);
   }
   function deskNap(id){
     const map={
-      desk_L1:{x:-0.80,z:1.92,yaw:Math.PI/2,stand:{x:-0.52,z:1.92}},
-      desk_L2:{x:-0.84,z:0.86,yaw:Math.PI/2,stand:{x:-0.56,z:0.86}},
-      desk_R1:{x:0.82,z:1.88,yaw:-Math.PI/2,stand:{x:0.54,z:1.88}},
-      desk_R2:{x:0.86,z:0.80,yaw:-Math.PI/2,stand:{x:0.58,z:0.80}}
+      desk_L1:{x:-0.80,z:1.92,yaw:Math.PI/2,stand:{x:-0.30,z:1.92}},
+      desk_L2:{x:-0.84,z:0.86,yaw:Math.PI/2,stand:{x:-0.34,z:0.86}},
+      desk_R1:{x:0.82,z:1.88,yaw:-Math.PI/2,stand:{x:0.32,z:1.88}},
+      desk_R2:{x:0.86,z:0.80,yaw:-Math.PI/2,stand:{x:0.36,z:0.80}}
     };
     const c=map[id]; if(!c) return;
     st.sitting=null; st.mode='desk'; st.deskStand=c.stand;
@@ -663,6 +671,7 @@
       else if(P.mode==='wash') leaveSink();
       else if(P.mode==='pc') leavePC();
       else if(P.mode==='desk') stand(st.deskStand||{x:P.pos.x,z:P.pos.z});
+      else if(P.mode==='sit') stand(st.sitStand||{x:P.pos.x,z:P.pos.z});
       else if(P.mode==='lie'){ stand(st.lieStand||{x:-0.48,z:-1.12}); } else stand({x:P.pos.x,z:P.pos.z});
       return true;
     }
@@ -701,7 +710,8 @@
     } else if(id&&id.indexOf('curtain_')===0){
       add('F','拉 / 收床帘','床帘',()=>toggleCurtain(id.slice(8)));
     } else if(id&&chair){
-      add('C','坐下','椅子',()=>sitChair(id));
+      const seated=P&&P.mode==='sit'&&st.sitting===id;
+      add('C',seated?'站起':'坐下',seated?'离开椅子':'椅子',()=>sitChair(id));
     } else if(id==='toilet'){
       add('F','蹲下','蹲便器',()=>toiletSit());
     } else if(id==='shower'||id==='showerValve'){
