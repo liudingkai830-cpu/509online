@@ -65,7 +65,7 @@
       app.appendChild(renderer.domElement);
 
       scene=new THREE.Scene();
-      camera=new THREE.PerspectiveCamera(74,window.innerWidth/window.innerHeight,0.02,220);
+      camera=new THREE.PerspectiveCamera(74,window.innerWidth/window.innerHeight,0.04,180);
       camera.rotation.order='YXZ';
       scene.add(camera);
       W.scene=scene;
