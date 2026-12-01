@@ -26,23 +26,26 @@
   M.ceiling = std({map:T.ceiling, color:0xf2efe7, roughness:0.98, metalness:0, emissive:0x1e1c18, emissiveIntensity:0.8});
   M.floor = std({map:T.floor, color:0xf3e2c7, roughness:0.78, metalness:0});
   M.pebble = std({map:T.pebble, color:0xffffff, roughness:0.9, metalness:0});
-  M.tileWhite = std({map:T.tileWhite, color:0xffffff, roughness:0.62, metalness:0});
-  M.woodLight = std({map:T.woodLight, color:0xffffff, roughness:0.72, metalness:0});
-  M.woodMid = std({map:T.woodMid, color:0xffffff, roughness:0.7, metalness:0});
-  M.woodDark = std({map:T.woodDark, color:0xffffff, roughness:0.62, metalness:0});
-  M.steel = std({map:T.metal, color:0x9a9c98, roughness:0.5, metalness:0.55});
-  M.steelLight = std({map:T.metal, color:0xc9cac6, roughness:0.42, metalness:0.4});
-  M.steelDark = std({map:T.metal, color:0x55585a, roughness:0.45, metalness:0.55});
-  M.white = std({color:0xe9e7df, roughness:0.62, metalness:0});
-  M.cream = std({color:0xd6d2c5, roughness:0.72, metalness:0});
-  M.cream2 = std({color:0xcac6b9, roughness:0.76, metalness:0});
+  M.tileWhite = std({map:T.tileWhite, color:0xffffff, roughness:0.78, metalness:0});
+  M.woodLight = std({map:T.woodLight, color:0xffffff, roughness:0.8, metalness:0});
+  M.woodMid = std({map:T.woodMid, color:0xffffff, roughness:0.8, metalness:0});
+  M.woodDark = std({map:T.woodDark, color:0xffffff, roughness:0.78, metalness:0});
+  M.steel = std({map:T.metal, color:0x9a9c98, roughness:0.58, metalness:0.35});
+  M.steelLight = std({map:T.metal, color:0xc9cac6, roughness:0.58, metalness:0.22, envMapIntensity:0.45});
+  M.steelDark = std({map:T.metal, color:0x55585a, roughness:0.60, metalness:0.25, envMapIntensity:0.4});
+  M.white = std({color:0xe9e7df, roughness:0.70, metalness:0});
+  M.cream = std({color:0xd6d2c5, roughness:0.80, metalness:0});
+  M.cream2 = std({color:0xcac6b9, roughness:0.82, metalness:0});
+  M.cabinet = std({map:T.plastic, color:0xe8e5da, roughness:0.82, metalness:0});
+  M.counter = std({color:0xdcd9ce, roughness:0.76, metalness:0});
   M.black = std({color:0x1b1b1c, roughness:0.55, metalness:0.1});
   M.rubber = std({color:0x232324, roughness:0.9, metalness:0});
   M.glass = new THREE.MeshPhysicalMaterial({color:0xdfe9ea, transparent:true, opacity:0.16, roughness:0.08, metalness:0, transmission:0.0, side:THREE.DoubleSide, envMapIntensity:1.1, depthWrite:false});
   M.glassFrost = new THREE.MeshPhysicalMaterial({color:0xdfe7e4, transparent:true, opacity:0.62, roughness:0.75, metalness:0, side:THREE.DoubleSide, depthWrite:false});
   M.wire = std({color:0x2b2b2b, roughness:0.7});
-  M.doorRed = std({map:T.doorRed, color:0xffffff, roughness:0.62, metalness:0.08});
-  M.chrome = std({color:0xd8dad6, roughness:0.18, metalness:0.92, envMapIntensity:1.4});
+  M.doorRed = std({map:T.doorRed, color:0xffffff, roughness:0.90, metalness:0, envMapIntensity:0.30});
+  M.casing = std({color:0x513229, roughness:0.86, metalness:0});
+  M.chrome = std({color:0xbfc2be, roughness:0.42, metalness:0.52, envMapIntensity:0.55});
   M.plastic = std({map:T.plastic, color:0xdcdcd6, roughness:0.55});
   M.cardboard = std({map:T.cardboard, color:0xffffff, roughness:0.92});
   M.cardboardEsports = std({map:T.cardboardEsports, color:0xffffff, roughness:0.92});
@@ -55,13 +58,15 @@
   M.towelD = std({map:T.towelGrey, color:0xffffff, roughness:0.96});
   M.blanketBlue = std({map:T.blanketBlue, color:0xffffff, roughness:0.95});
   M.paper = std({color:0xf4f1e6, roughness:0.9, side:THREE.DoubleSide});
-  M.mirror = std({color:0xd8dee0, roughness:0.08, metalness:0.9, envMapIntensity:1.6});
+  M.mirror = std({color:0xd8dee0, roughness:0.22, metalness:0.65, envMapIntensity:1.0});
 
   /* ---------------- 小工具 ---------------- */
   function box(parent,w,h,d,mat,x,y,z,ry){
     const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
     m.position.set(x,y,z); if(ry) m.rotation.y=ry;
-    m.castShadow=true; m.receiveShadow=true;
+    // 太薄的压线、贴条不投影，避免移动时出现细碎闪影
+    m.castShadow=Math.min(w,h,d)>=0.012;
+    m.receiveShadow=true;
     parent.add(m); return m;
   }
   function plane(parent,w,h,mat,x,y,z,rx,ry,rz){
@@ -76,7 +81,9 @@
     const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),mat);
     m.position.set(x,y,z);
     if(rx) m.rotation.x=rx; if(ry) m.rotation.y=ry; if(rz) m.rotation.z=rz;
-    m.castShadow=true; m.receiveShadow=true;
+    // 细杆、龙头、挂钩不投影，消除自阴影条纹和移动时的闪烁
+    m.castShadow=r1>0.025 && h>=0.04;
+    m.receiveShadow=true;
     parent.add(m); return m;
   }
   W.box=box; W.plane=plane; W.cyl=cyl;
@@ -109,6 +116,20 @@
 
   W.build = function(scene, renderer){
     W.scene=scene;
+    // 统一贴图过滤与各向异性，减少斜视墙面/台面的摩尔纹和闪烁
+    try{
+      const maxAniso=renderer&&renderer.capabilities?renderer.capabilities.getMaxAnisotropy():8;
+      const tune=t=>{
+        if(!t) return;
+        t.anisotropy=Math.min(8,Math.max(1,maxAniso));
+        t.magFilter=THREE.LinearFilter;
+        t.minFilter=THREE.LinearMipmapLinearFilter;
+        t.generateMipmaps=true;
+        t.needsUpdate=true;
+      };
+      for(const k in M) if(M[k]&&M[k].map) tune(M[k].map);
+      for(const k in T) tune(T[k]);
+    }catch(e){}
     scene.fog = new THREE.FogExp2(0xc3c0b4, 0.0045);
     buildEnvironmentMap(scene, renderer);
     buildSky(scene);
@@ -267,19 +288,26 @@
     box(S,0.98,0.055,0.1,M.cream,-1.035,1.0,z-0.06);
     box(S,0.98,0.055,0.1,M.cream, 1.035,1.0,z-0.06);
 
-    // 门框
-    const fm=M.woodDark;
-    box(S,0.06,2.08,0.16,fm,-0.43,1.04,z);
-    box(S,0.06,2.08,0.16,fm, 0.43,1.04,z);
-    box(S,0.92,0.06,0.16,fm,0,2.08,z);
+    // 门框：做成一圈厚实的哑光木门套，微微凸出墙面，避免和墙面共面闪烁
+    const fm=M.casing;
+    const casing=new THREE.Group(); casing.position.set(0,0,z+0.012); S.add(casing);
+    const cL=box(casing,0.075,2.10,0.18,fm,-0.4375,1.05,0);
+    const cR=box(casing,0.075,2.10,0.18,fm, 0.4375,1.05,0);
+    const cT=box(casing,0.95,0.07,0.18,fm,0,2.085,0);
+    [cL,cR,cT].forEach(m=>{ m.castShadow=false; m.receiveShadow=false; });
+    // 门洞侧壁的窄门套内衬，盖住墙体切口的浅色边，避免近看出现一条发亮的白边
+    const jL=box(casing,0.02,2.06,0.17,fm,-0.405,1.03,0);
+    const jR=box(casing,0.02,2.06,0.17,fm, 0.405,1.03,0);
+    const jT=box(casing,0.82,0.02,0.17,fm,0,2.04,0);
+    [jL,jR,jT].forEach(m=>{ m.castShadow=false; m.receiveShadow=false; });
     // 门上亮窗
-    box(S,0.8,0.04,0.08,fm,0,2.05,z);
-    box(S,0.8,0.04,0.08,fm,0,2.46,z);
+    const t1=box(S,0.8,0.04,0.08,fm,0,2.05,z); t1.castShadow=false;
+    const t2=box(S,0.8,0.04,0.08,fm,0,2.46,z); t2.castShadow=false;
     plane(S,0.74,0.37,M.glass,0,2.255,z-0.01,0,0,0);
 
     // 门扇
     const door=new THREE.Group(); door.position.set(-0.4,0,z-0.02); S.add(door);
-    const leaf=box(door,0.78,2.03,0.055,M.doorRed,0.39,1.015,0);
+    const leaf=box(door,0.795,2.03,0.055,M.doorRed,0.3975,1.015,0);
     // 门面凹槽（两面）
     box(door,0.60,0.78,0.012,M.doorRed,0.39,1.42,0.034);
     box(door,0.60,0.55,0.012,M.doorRed,0.39,0.56,0.034);
@@ -287,7 +315,7 @@
     box(door,0.60,0.55,0.012,M.doorRed,0.39,0.56,-0.034);
     // 门板压线的暗缝，让两块钱板看得出凹进去
     const seamMat=std({color:0x6f231f,roughness:.75});
-    for(const fz of [0.041,-0.041]){
+    for(const fz of [0.045,-0.045]){
       for(const pc of [[1.42,0.78],[0.56,0.55]]){
         const cy=pc[0], hh=pc[1];
         box(door,0.615,0.010,0.004,seamMat,0.39,cy+hh/2,fz);
@@ -336,13 +364,7 @@
     for(let i=0;i<4;i++){ nx.beginPath(); nx.moveTo(60+i*12,60); nx.lineTo(60+i*12,190); nx.stroke(); }
     const nt=new THREE.CanvasTexture(netc); nt.colorSpace=THREE.SRGBColorSpace;
     plane(net,0.33,0.17,new THREE.MeshBasicMaterial({map:nt}),0,0,0.071);
-    // 门框上的黄线
-    const curve=new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.45,2.62,3.53),new THREE.Vector3(-0.1,2.66,3.5),
-      new THREE.Vector3(-1.0,2.62,3.49),new THREE.Vector3(-1.66,2.48,3.4)
-    ]);
-    const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,30,0.006,5,false), std({color:0xd8c24a,roughness:.6}));
-    S.add(tube);
+    // 原门框上方的细黄线取消：细管在近距离会闪烁，也容易看成不明杆子
 
     W.refs.roomDoor=door; W.refs.roomDoorLeaf=leaf;
     W.pick(door,'roomDoor',new THREE.Vector3(0,1.1,3.4));
@@ -368,11 +390,11 @@
     const s2=box(g,w/2-0.045,h-0.05,0.02,M.glass, w/4-0.012,0,-0.01);
     s2.castShadow=false;
     W.refs.winSashes=W.refs.winSashes||[]; W.refs.winSashes.push({mesh:s2,base:s2.position.x,open:s2.position.x-(w/2-0.05)});
-    // 铁栏
+    // 铁栏（稍微加粗，减少细杆在移动时的锯齿闪烁）
     const bm=M.steelDark;
     for(let i=0;i<5;i++){
       const bx=-w/2+0.12+i*(w-0.24)/4;
-      cyl(g,0.009,0.009,h-0.02,8,bm,bx,0,0.055);
+      cyl(g,0.012,0.012,h-0.02,12,bm,bx,0,0.055);
     }
     box(g,w-0.06,0.012,0.012,bm,0,0.03,0.055);
     box(g,w-0.06,0.012,0.012,bm,0,-0.30,0.055);
@@ -473,10 +495,16 @@
     wallBox(0.12,2.85,2.2,-0.06,1.425,cz);
     // 隔墙上的小磨砂窗（借卫生间的高窗光）
     plane(S,0.66,0.56,M.glassFrost,0.006,1.86,-4.28,0,Math.PI/2,0);
-    box(S,0.04,0.60,0.05,M.steelLight,0.012,1.86,-4.62);
-    box(S,0.04,0.60,0.05,M.steelLight,0.012,1.86,-3.94);
-    box(S,0.04,0.05,0.72,M.steelLight,0.012,2.18,-4.28);
-    box(S,0.04,0.05,0.72,M.steelLight,0.012,1.55,-4.28);
+    // 窗框用深色哑光金属，做成完整一圈，避免几根浅色细条悬在半空
+    const wf=M.steelDark;
+    const wTop=box(S,0.06,0.06,0.78,wf,0.012,2.18,-4.28);
+    const wBot=box(S,0.06,0.06,0.78,wf,0.012,1.55,-4.28);
+    const wL=box(S,0.06,0.68,0.06,wf,0.012,1.86,-4.62);
+    const wR=box(S,0.06,0.68,0.06,wf,0.012,1.86,-3.94);
+    [wTop,wBot,wL,wR].forEach(m=>{ m.castShadow=false; });
+    // 小窗台
+    const sill=box(S,0.10,0.035,0.84,M.counter,0.035,1.515,-4.28);
+    sill.castShadow=false;
     // 右侧女儿墙（低墙，上方开敞）
     wallBox(0.14,1.08,2.2,2.47,0.54,cz);
     box(S,0.20,0.05,2.26,M.cream2,2.47,1.10,cz);
@@ -486,38 +514,60 @@
     // 阳台顶角线
     box(S,2.4,0.05,0.05,M.cream2,cx,2.82,-5.82);
 
-    // 晾衣杆（横跨远端）
-    const rodMat=M.chrome;
-    cyl(S,0.012,0.012,2.12,8,rodMat,1.20,2.44,-5.00,0,0,Math.PI/2);
-    cyl(S,0.010,0.010,1.86,8,rodMat,1.22,2.26,-4.68,0,0,Math.PI/2);
+    // 晾衣杆（只保留远端一根，杆身更清楚，两端有固定座）
+    const rodMat=M.steelLight;
+    const dryRod=cyl(S,0.020,0.020,2.12,16,rodMat,1.20,2.44,-5.00,0,0,Math.PI/2);
+    dryRod.castShadow=false;
+    [0.16,2.24].forEach(rx=>{
+      box(S,0.05,0.12,0.06,rodMat,rx,2.50,-5.00);
+    });
 
     // 洗手台（靠左隔墙，往后挪，给门口留出转身空间）
     const cnt=new THREE.Group(); cnt.position.set(0.36,0,-4.86); S.add(cnt);
-    box(cnt,0.58,0.80,0.92,M.tileWhite,0,0.40,0);
-    box(cnt,0.62,0.05,0.96,M.tileWhite,0,0.825,0);
-    box(cnt,0.40,0.03,0.50,std({color:0xd9d7cd,roughness:.6}),0,0.845,0.12);
-    // 水龙头（墙上两个）
+    // 柜体用哑光饰面板，不再把小瓷砖铺在柜子上，避免密集条纹产生摩尔纹
+    box(cnt,0.58,0.80,0.92,M.cabinet,0,0.40,0);
+    box(cnt,0.62,0.05,0.96,M.counter,0,0.825,0);
+    // 两个下嵌式台盆：四周一圈陶瓷边，盆底浅灰，配两只龙头
+    const ceramic=std({color:0xeeeae1,roughness:.42,metalness:0});
+    const basinFloor=std({color:0xd6d2c7,roughness:.55,metalness:0});
+    for(const bz of [-0.26,0.26]){
+      box(cnt,0.42,0.025,0.36,ceramic,0,0.858,bz);
+      box(cnt,0.35,0.010,0.29,basinFloor,0,0.852,bz);
+      // 盆沿：前后、左右四条压边，让台盆有清楚的轮廓
+      for(const zz of [-0.165,0.165]) box(cnt,0.42,0.028,0.030,ceramic,0,0.858,bz+zz);
+      for(const xx of [-0.195,0.195]) box(cnt,0.030,0.028,0.30,ceramic,xx,0.858,bz);
+      cyl(cnt,0.024,0.024,0.004,12,M.steelDark,0,0.875,bz);
+    }
+    // 柜门朝走道一侧（+x），两块门板加两个圆把手
+    for(const pz of [-0.22,0.22]){
+      const panel=box(cnt,0.012,0.56,0.34,M.cream,0.296,0.42,pz);
+      panel.castShadow=false;
+    }
+    for(const pz of [-0.18,0.18]){
+      const knob=cyl(cnt,0.018,0.018,0.025,12,M.steelLight,0.305,0.58,pz,0,0,Math.PI/2);
+      knob.castShadow=false;
+    }
+    // 水龙头（墙上两个）：哑光细杆，出水量伸到盆心，不再悬在台面边缘
     for(let i=0;i<2;i++){
       const tz=-5.12+i*0.52;
       const grp=new THREE.Group(); grp.position.set(0.02,1.03,tz); S.add(grp);
-      cyl(grp,0.018,0.018,0.14,10,M.chrome,0.07,0,0,0,0,Math.PI/2);
-      cyl(grp,0.012,0.012,0.08,8,M.chrome,0.14,0,0.0,0,0,0.9);
-      box(grp,0.06,0.02,0.02,M.chrome,0.17,-0.02,0);
+      cyl(grp,0.042,0.048,0.02,14,M.steelLight,0.01,0,0,0,0,Math.PI/2);
+      cyl(grp,0.024,0.024,0.27,12,M.steelLight,0.15,0,0,0,0,Math.PI/2);
+      cyl(grp,0.016,0.016,0.10,12,M.steelLight,0.285,-0.05,0,0,0,0);
+      cyl(grp,0.023,0.017,0.02,12,M.steelLight,0.285,-0.105,0,0,0,0);
+      const lever=box(grp,0.06,0.020,0.03,M.steelLight,0.075,0.042,0);
+      lever.castShadow=false;
       W.refs['tap'+i]=grp;
       W.pick(grp,'tap'+i,new THREE.Vector3(0.06,1.0,tz));
+      grp.traverse(m=>{ if(m.isMesh) m.castShadow=false; });
     }
     // 台上瓶瓶罐罐
-    box(S,0.14,0.03,0.82,M.tileWhite,0.08,1.26,-4.86);
+    box(S,0.14,0.03,0.82,M.counter,0.08,1.26,-4.86);
     addBottlesOnShelf(S,0.08,1.28,-4.86,0.78);
     // 洗手台下方的板子和洗涤剂
-    box(S,0.50,0.03,0.82,M.tileWhite,0.38,0.30,-4.86);
+    box(S,0.50,0.03,0.82,M.counter,0.38,0.30,-4.86);
     box(S,0.24,0.28,0.15,std({color:0xf2f0e7,roughness:.7}),0.46,0.45,-5.18);
-    // 毛巾钩与毛巾（左隔墙）
-    box(S,0.03,0.03,0.62,M.steelLight,0.02,1.52,-4.83);
-    for(let i=0;i<4;i++) cyl(S,0.008,0.008,0.08,6,M.steelLight,0.05,1.48,-5.06+i*0.15,0,0,Math.PI/2);
-    hangTowel(S,0.045,1.10,-5.06,0.24,0.70,M.towelG,Math.PI/2);
-    hangTowel(S,0.045,1.10,-4.84,0.24,0.66,M.towelD,Math.PI/2);
-    hangTowel(S,0.045,1.10,-4.62,0.24,0.62,M.towelG,Math.PI/2);
+    // 台面不再放毛巾和塑料盆，保持洗漱区干净；毛巾收进柜内
 
     // 洗衣机（远端右侧）
     const wm=new THREE.Group(); wm.position.set(2.05,0,-5.28); S.add(wm);
@@ -537,11 +587,9 @@
     // 桶、盆（远端左侧，不挡通道）
     addBucket(S,0.30,-5.55,0.32,0.36,0xc9dcb6);
     addBucket(S,0.66,-5.52,0.27,0.28,0xbfd6d6);
-    addBasin(S,0.36,-5.40,0.30,0xe8e4d8,0.88);
     addBasin(S,0.54,-5.34,0.24,0xcfdcd6,0.78);
-    // 拖把桶
+    // 拖把桶（原来那根细拖把杆已移除，避免细杆自阴影变成条纹）
     addBucket(S,1.24,-5.58,0.26,0.28,0x8fa0a0);
-    cyl(S,0.012,0.012,1.5,8,M.steelLight,1.22,0.9,-5.54,0.12,0,0.06);
 
     // 架子（门右侧，靠右女儿墙）
     buildCubeShelf(S,2.10,0.05,-4.02);
@@ -607,16 +655,16 @@
   function buildCubeShelf(S,x,y,z){
     const g=new THREE.Group(); g.position.set(x,y,z); S.add(g);
     const w=0.38,d=0.34,h=2.0;
-    const mat=M.plastic;
-    box(g,0.03,h,0.03,mat,-w/2,h/2,0);
-    box(g,0.03,h,0.03,mat, w/2,h/2,0);
+    const mat=M.cabinet;
+    box(g,0.045,h,0.045,mat,-w/2,h/2,0);
+    box(g,0.045,h,0.045,mat, w/2,h/2,0);
     box(g,w,0.03,d,mat,0,h,0);
     box(g,w,0.03,d,mat,0,h/3,0);
     box(g,w,0.03,d,mat,0,2*h/3,0);
     box(g,w,0.03,d,mat,0,0.02,0);
     box(g,w,h,0.02,mat,0,h/2,-d/2);
     // 背板竖分隔
-    box(g,0.02,h,0.02,mat,0,h/2,d/2);
+    box(g,0.03,h,0.03,mat,0,h/2,d/2);
     // 箱子、袋子（只放在架内，前方通道留空）
     box(g,0.30,0.22,0.20,M.cardboardEsports,0,1.88,0.02);
     box(g,0.24,0.30,0.16,std({color:0x2e3b33,roughness:.8}),0.02,1.50,0.02);
@@ -745,11 +793,7 @@
     // 桶装水
     addWaterBottle(S,-2.40,4.60,0.20);
     addWaterBottle(S,-2.12,4.86,0.20);
-    // 门边的伞（放在平台上，靠墙）
-    const um=new THREE.Group(); um.position.set(-1.52,0.34,3.84); S.add(um);
-    const uc=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.02,0.66,8),std({color:0x5b2436,roughness:.8}));
-    uc.rotation.z=1.15; um.add(uc);
-    cyl(um,0.012,0.012,0.5,6,M.steelDark,0.0,0.0,0,0,0,1.0);
+    // 原门口斜靠的伞已移除：那根细杆在门外很突兀，也不是宿舍固定物件
     // 碰撞
     W.solid(-3.07,-2.93,3.58,7.94);
     W.solid( 2.93,3.07,3.58,7.94);
