@@ -2,6 +2,11 @@
 
 以 30 张 509 实拍照片为原型，按「只做单间 + 先保证好走」重新排过布局的第一人称 3D 宿舍。纯前端 Three.js，离线可用。
 
+## 线上地址
+
+- 游玩：<https://liudingkai830-cpu.github.io/509online/>
+- 公开仓库：<https://github.com/liudingkai830-cpu/509online>
+
 ## 打开
 
 双击 `index.html`，用 Chrome / Edge 打开即可。第一次点击开始页后，浏览器才允许播放声音。
