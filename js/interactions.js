@@ -12,6 +12,9 @@
     fanMode:0, acOn:false, acTemp:26, acFan:1,
     door:false, balconyDoor:false, showerDoor:false,
     window:false, curtain:{bed1:true,bed2:false,bed8:false,bed7:false},
+    curtain8:{bed1:true,bed2:true,bed3:true,bed4:true,bed5:true,bed6:true,bed7:true,bed8:true},
+    blanket:{bed1:true,bed2:true,bed3:true,bed4:true,bed5:true,bed6:true,bed7:true,bed8:true},
+    lieLevel:'bot',
     sitting:null, mode:'walk', sleeping:false, sleepPending:false, wokeAt:0,
     showerOn:false, tap:-1, washer:'idle', washerT:0,
     wardrobe:false, snack:false, coat:false, holding:false, fridge:false,
@@ -97,6 +100,13 @@
 
   /* ---------- 门 ---------- */
   const doorT={room:0,balcony:0,shower:0};
+  function toggleAnnexDoor(id){
+    const d=W.refs.annexDoors&&W.refs.annexDoors[id]; if(!d) return false;
+    d.open=!d.open;
+    if(window.SFX) SFX.door(d.open,0.5);
+    hint(d.open?'门开了':'门关上了',1400);
+    return true;
+  }
   function toggleDoor(which){
     const on=!st[which==='room'?'door':which+'Door'];
     st[which==='room'?'door':which+'Door']=on;
@@ -131,24 +141,37 @@
     if(!st.door) b.push([-0.42,0.42,3.54,3.76]);
     if(!st.balconyDoor) b.push([0.00,0.78,-3.76,-3.54]);
     if(!st.showerDoor) b.push([-0.78,-0.10,-3.76,-3.54]);
+    if(W.refs.annexDoors){
+      Object.keys(W.refs.annexDoors).forEach(k=>{
+        const d=W.refs.annexDoors[k];
+        if(d&&!d.open&&d.x!==undefined) b.push([d.x-0.46,d.x+0.46,3.54,3.78]);
+      });
+    }
     return b;
   }
 
   /* ---------- 窗帘 / 窗 ---------- */
-  const curtainT={};
   function toggleCurtain(id){
-    const open=!st.curtain[id];
-    st.curtain[id]=open;
+    if(!id) return;
+    if(!st.curtain8[id]){
+      // 兼容旧版按床架 id 调用：默认操作该架下铺
+      const map={bed1:'bed1',bed2:'bed2',bed7:'bed3',bed8:'bed4'};
+      id=map[id]||id;
+    }
+    if(!W.refs.curtains8||!W.refs.curtains8[id]) return;
+    const open=!st.curtain8[id];
+    st.curtain8[id]=open;
     if(window.SFX) SFX.fabric();
     hint(open?'拉开床帘':'拉上床帘',1200);
+    refreshUI();
   }
   function updateCurtains(dt){
-    ['bed1','bed2','bed8','bed7'].forEach(id=>{
-      const a=W.refs['bedCurtain_'+id], b=W.refs['bedCurtainTop_'+id];
-      if(!a) return;
-      const target=st.curtain[id]?0.16:1.0;
-      a.scale.x += (target-a.scale.x)*Math.min(1,dt*5.5);
-      if(b) b.scale.x += (target-b.scale.x)*Math.min(1,dt*5.5);
+    if(!W.refs.curtains8) return;
+    Object.keys(W.refs.curtains8).forEach(id=>{
+      const c=W.refs.curtains8[id];
+      if(!c||!c.panel) return;
+      const target=st.curtain8[id]?0.16:1.0;
+      c.panel.scale.x += (target-c.panel.scale.x)*Math.min(1,dt*5.5);
     });
   }
   function toggleWindow(){
@@ -212,19 +235,50 @@
   }
 
   /* ---------- 睡觉 ---------- */
-  function lieBed(id){
-    const B={
-      bed1:{x:-1.24,z:-1.22,yaw:0,stand:{x:-0.48,z:-1.12}},
-      bed2:{x:-1.24,z:-3.00,yaw:0,stand:{x:-0.48,z:-2.95}},
-      bed8:{x: 1.24,z:-1.22,yaw:Math.PI,stand:{x:0.48,z:-1.12}},
-      bed7:{x: 1.24,z:-3.00,yaw:Math.PI,stand:{x:0.48,z:-2.95}}
+  function bedDef(id){
+    const all=W.BED_LOGICAL||{};
+    return all[id]||null;
+  }
+  function lieBed(id,level){
+    const d=bedDef(id);
+    if(!d){ return; }
+    const top=(level||d.level)==='top';
+    const b={
+      x:d.x+(d.x<0?0.30:-0.30), z:d.z,
+      yaw:Math.PI,
+      eye:top?1.96:0.82,
+      pitch:0.01,
+      stand:top?{x:d.x>0?0.52:-0.52,z:-1.68}:{x:d.x>0?0.48:-0.48,z:d.z+0.10}
     };
-    const b=B[id]||B.bed1;
-    st.mode='lie'; st.sitting=null; st.lieBedId=id||'bed1'; st.lieStand=b.stand;
-    st.curtain[st.lieBedId]=true;
-    go({x:b.x,z:b.z,eye:0.70,yaw:b.yaw,pitch:0.62,mode:'lie',locked:true},0.85);
+    st.mode='lie'; st.sitting=null; st.lieBedId=id; st.lieLevel=top?'top':'bot'; st.lieStand=b.stand;
+    st.curtain8[id]=true; st.curtain[d.group]=true;
+    go({x:b.x,z:b.z,eye:b.eye,yaw:b.yaw,pitch:b.pitch,mode:'lie',locked:true},0.85);
     if(window.SFX) SFX.fabric();
-    setTimeout(()=>{ if(st.mode==='lie' && !st.sleeping) hint('Z 睡觉 · X 起身',2400); },900);
+    setTimeout(()=>{ if(st.mode==='lie' && !st.sleeping) hint(top?'上铺 · Z 睡觉 · X 下床':'下铺 · Z 睡觉 · X 起身',2400); },900);
+    refreshUI();
+  }
+  function climbTop(id){
+    const d=bedDef(id);
+    if(!d) return;
+    // 先站到同侧两床中间的爬梯前，再进入上铺，避免直接“飘”上去
+    const lx=d.x>0?0.52:-0.52;
+    go({x:lx,z:-1.68,eye:1.62,yaw:d.x>0?Math.PI:0,pitch:0.05,mode:'walk',locked:true},0.34);
+    setTimeout(()=>{ if(st.mode==='walk') lieBed(id,'top'); },360);
+  }
+  function toggleBlanket(id){
+    if(!id) return;
+    if(!st.blanket[id]){
+      const map={bed1:'bed1',bed2:'bed2',bed7:'bed3',bed8:'bed4'};
+      id=map[id]||id;
+    }
+    st.blanket[id]=!st.blanket[id];
+    const b=W.refs.bedBlankets&&W.refs.bedBlankets[id];
+    if(b){
+      if(b.duvet) b.duvet.visible=st.blanket[id];
+      if(b.hang) b.hang.visible=st.blanket[id];
+    }
+    if(window.SFX) SFX.fabric();
+    hint(st.blanket[id]?'盖好被子':'掀开被子',1100);
     refreshUI();
   }
   let sleepTimers=[];
@@ -417,11 +471,14 @@
       chairGaming:{x:0.82,z:1.88,yaw:-Math.PI/2,stand:{x:0.32,z:1.88}},
       chairWood:{x:1.34,z:3.12,yaw:Math.PI/2,stand:{x:0.82,z:3.12}}
     };
-    const c=map[id]; if(!c) return;
+    const c=map[id]||(W.refs.chair8Positions&&W.refs.chair8Positions[id]);
+    if(!c) return;
     if(st.sitting===id){ stand({x:c.stand.x,z:c.stand.z}); return; }
     st.sitting=id; st.mode='sit';
     st.sitStand={x:c.stand.x,z:c.stand.z};
-    go({x:c.x,z:c.z,eye:1.08,yaw:c.yaw,pitch:-0.03,mode:'sit',locked:true},0.65);
+    // 坐到座面前沿，避免第一人称被自己的椅背挡住
+    const sx=c.x;
+    go({x:sx,z:c.z,eye:1.10,yaw:c.yaw,pitch:-0.18,mode:'sit',locked:true},0.65);
     if(window.SFX) SFX.fabric();
   }
   function usePC(id){
@@ -636,11 +693,14 @@
     if(id==='showerLight'){ setShowerLight(!st.showerLight); return; }
     if(id==='ceilingFan'||id==='fanSwitch'){ st.fanMode=(st.fanMode+1)%3; if(window.SFX) SFX.click(.6); hint(['吊扇关了','吊扇一档','吊扇二档'][st.fanMode],1400); return; }
     if(id==='roomDoor'){ toggleDoor('room'); return; }
+    if(id && W.refs.annexDoors && W.refs.annexDoors[id]){ toggleAnnexDoor(id); return; }
     if(id==='balconyDoor'){ toggleDoor('balcony'); return; }
     if(id==='showerDoor'){ toggleDoor('shower'); return; }
     if(id==='window1'||id==='window'){ toggleWindow(); return; }
     if(id==='ac'||id==='acRemote'){ acCycle(); return; }
-    if(id==='bed1'||id==='bed2'||id==='bed8'||id==='bed7'){ lieBed(id); return; }
+    if(/^bed[1-8]$/.test(id||'') && W.BED_LOGICAL && W.BED_LOGICAL[id]){ lieBed(id,W.BED_LOGICAL[id].level); return; }
+    if(id==='ladderL'){ climbTop('bed5'); return; }
+    if(id==='ladderR'){ climbTop('bed8'); return; }
     if(id.indexOf('curtain_')===0){ toggleCurtain(id.slice(8)); return; }
     if(id==='wardrobe'){ wardrobeUse(); return; }
     if(id==='fridge'){ fridgeUse(); return; }
@@ -659,7 +719,7 @@
     if(id==='dispenser'){ drink(); return; }
     if(id==='trash'){ trashUse(); return; }
     if(id==='guitar'){ guitarUse(); return; }
-    if(id==='chairL1'||id==='chairL2'||id==='chairR2'||id==='chairGaming'||id==='chairWood'){ sitChair(id); return; }
+    if(id==='chairL1'||id==='chairL2'||id==='chairR2'||id==='chairGaming'||id==='chairWood'||(id&&id.indexOf('chair8_')===0)){ sitChair(id); return; }
     if(id==='mosquito'){ swat(); return; }
   };
 
@@ -695,18 +755,27 @@
     if(P&&P.mode==='lie'){
       add('Z','睡觉','1.2 秒后入睡',beginSleep);
       add('X','起身','回床边',wakeNow);
-      add('C','拉 / 收床帘','床帘',()=>toggleCurtain(st.lieBedId||'bed1'));
+      add('C','拉 / 收床帘','当前床位',()=>toggleCurtain(st.lieBedId||'bed1'));
+      add('B',st.blanket[st.lieBedId]?'掀开被子':'盖好被子','当前床位',()=>toggleBlanket(st.lieBedId||'bed1'));
       return a;
     }
     if(P&&P.mode!=='walk'){
       const labels={shower:'离开淋浴',toilet:'起身',wash:'离开洗手台',pc:'离开电脑',desk:'起身',sit:'起身'};
       add('X',labels[P.mode]||'起身','离开当前姿势',wakeNow);
     }
-    const bed=/^bed(1|2|8|7)$/.test(id||'');
+    const bedMap={bed1:{bot:'bed1',top:'bed5'},bed2:{bot:'bed2',top:'bed6'},bed7:{bot:'bed3',top:'bed7'},bed8:{bot:'bed4',top:'bed8'}};
+    const bed=bedMap[id]||null;
     const chair=/^chair/.test(id||'');
-    if(id&&bed){
-      add('Z','躺下','下铺',()=>lieBed(id));
-      add('C','拉 / 收床帘','床帘',()=>toggleCurtain(id));
+    if(id==='ladderL'||id==='ladderR'){
+      const front=id==='ladderL'?'bed5':'bed8', rear=id==='ladderL'?'bed6':'bed7';
+      add('F','爬上铺（前）','同侧两床中间的爬梯',()=>climbTop(front));
+      add('G','爬上铺（后）','同侧两床中间的爬梯',()=>climbTop(rear));
+    } else if(id&&bed){
+      add('Z','躺下铺','下铺',()=>lieBed(bed.bot,'bot'));
+      add('F','爬上铺','上铺',()=>climbTop(bed.top));
+      add('C','拉 / 收下铺床帘','下铺',()=>toggleCurtain(bed.bot));
+      add('B',st.blanket[bed.bot]?'掀开下铺被子':'盖好下铺被子','下铺',()=>toggleBlanket(bed.bot));
+      add('G',st.blanket[bed.top]?'掀开上铺被子':'盖好上铺被子','上铺',()=>toggleBlanket(bed.top));
     } else if(id&&id.indexOf('curtain_')===0){
       add('F','拉 / 收床帘','床帘',()=>toggleCurtain(id.slice(8)));
     } else if(id&&chair){
@@ -733,6 +802,9 @@
       add('F','拿起平板','只剩一点电',()=>hint('平板只剩 3% 电',1600));
     } else if(id==='roomDoor'||id==='balconyDoor'||id==='showerDoor'){
       add('F',id==='roomDoor'?(st.door?'关门':'开门'):(st[id.replace('Door','')+'Door']?'推回去':'推开'),'推拉 / 开合',()=>IX.use(id));
+    } else if(id && W.refs.annexDoors && W.refs.annexDoors[id]){
+      const d=W.refs.annexDoors[id];
+      add('F',d.open?'关门':'开门','邻居宿舍门',()=>toggleAnnexDoor(id));
     } else if(id==='laptopL1'||id==='laptopR1'||id==='laptopR2'){
       add('F','用电脑','坐下写代码',()=>usePC(id));
     } else if(id==='desk_L1'||id==='desk_L2'||id==='desk_R1'||id==='desk_R2'){
@@ -789,6 +861,14 @@
       if(k>=1) pose.active=false;
     }
     updateDoors(dt);
+    if(W.refs.annexDoors){
+      Object.keys(W.refs.annexDoors).forEach(id=>{
+        const d=W.refs.annexDoors[id];
+        const target=d.open?d.dir*1.46:0;
+        d.angle += (target-d.angle)*Math.min(1,dt*6.5);
+        d.group.rotation.y=d.angle;
+      });
+    }
     updateCurtains(dt);
     updateFan(dt,time);
     updateTemp(dt);
