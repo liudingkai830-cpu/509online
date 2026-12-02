@@ -58,16 +58,17 @@
     // 上铺护栏
     box(g,0.03,0.30,1.60,M.steel,x1-0.03,1.86,z0+1.0);
     box(g,0.03,0.04,1.60,M.steel,x1-0.03,2.0,z0+1.0);
-    // 爬梯（靠走道一侧，铺尾）
-    const lz=z1-0.18, lx=side<0?x1-0.02:x0+0.02;
-    box(g,0.035,1.75,0.035,M.steel,lx,0.98,lz-0.22);
-    box(g,0.035,1.75,0.035,M.steel,lx,0.98,lz+0.22);
-    for(let i=0;i<5;i++) box(g,0.055,0.03,0.42,M.steelLight,lx,0.45+i*0.33,lz);
+    // 原来每张床铺尾各有一把小爬梯；现在按用户要求改成同侧两床中间的一把公共直立梯（在 annex.js 中补），
+    // 这里不再重复生成铺尾梯，避免一个床区出现两套梯子。
+
     // 铺上的被子 / 枕头
     const bedding=cfg.bedding;
     const topY=1.80, botY=0.53;
-    addBedding(g,mx,z0+0.95,topY,cfg.topColor,cfg.plaid,cfg.pillowTop);
-    addBedding(g,mx,z0+0.95,botY+0.01,cfg.botColor,cfg.plaid,cfg.pillowBot);
+    const topBed=addBedding(g,mx,z0+0.95,topY,cfg.topColor,cfg.plaid,cfg.pillowTop);
+    const botBed=addBedding(g,mx,z0+0.95,botY+0.01,cfg.botColor,cfg.plaid,cfg.pillowBot);
+    W.refs.bedBedding=W.refs.bedBedding||{};
+    W.refs.bedBedding[cfg.id+'_top']=topBed;
+    W.refs.bedBedding[cfg.id+'_bot']=botBed;
     // 床帘：走道一侧 + 铺尾 + 顶
     const cg=new THREE.Group(); g.add(cg);
     const curtainMat=cfg.star? M.fabricStar : M.fabricGrey;
@@ -148,19 +149,21 @@
     p.needsUpdate=true; mesh.geometry.computeVertexNormals();
   }
   function addBedding(g,mx,z,y,color,plaid,pillow){
-    const duvet=new THREE.Mesh(new THREE.BoxGeometry(0.86,0.075,1.34), plaid?M.plaid:std({color:color,roughness:.95}));
+    const duvetMat=plaid?M.plaid:std({color:color,roughness:.95});
+    const duvet=new THREE.Mesh(new THREE.BoxGeometry(0.86,0.075,1.34), duvetMat);
     duvet.position.set(mx,y+0.06,z+0.22); duvet.castShadow=true; duvet.receiveShadow=true; g.add(duvet);
     // 折角
     const fold=std({color:0xe7e2d5,roughness:.95});
-    box(g,0.87,0.045,0.28,fold,mx,y+0.105,z-0.42);
+    const foldMesh=box(g,0.87,0.045,0.28,fold,mx,y+0.105,z-0.42);
     if(pillow){
       const p=new THREE.Mesh(new THREE.BoxGeometry(0.58,0.12,0.30),std({color:0xe6e2d5,roughness:.95}));
       p.position.set(mx,y+0.09,z-0.66); p.rotation.z=0.02; p.castShadow=true; g.add(p);
       const p2=p.clone(); p2.position.y=y+0.14; p2.scale.set(0.94,0.7,0.92); g.add(p2);
     }
     // 被子自然垂一点
-    const hang=new THREE.Mesh(new THREE.PlaneGeometry(0.86,0.18,6,2),plaid?M.plaid:std({color:color,roughness:.95}));
+    const hang=new THREE.Mesh(new THREE.PlaneGeometry(0.86,0.18,6,2),duvetMat);
     hang.position.set(mx,y-0.02,z+0.89); g.add(hang);
+    return {duvet:duvet,hang:hang,fold:foldMesh};
   }
   function addHangingTowel(g,x,y,z,side,mat,w,h){
     const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h,6,8),mat);
@@ -646,26 +649,34 @@
   W.buildFurniture=function(scene){
     S=scene;
     buildBeds();
-    buildDesk(0,1.925,-1,false,'L1');
-    buildDesk(0,0.775,-1,false,'L2');
-    buildDesk(0,1.925, 1,false,'R1');
-    buildDesk(0,0.775, 1,true ,'R2');
-    dressDeskL1(); dressDeskL2(); dressDeskR1(); dressDeskR2();
+    if(W.buildEightDesks){
+      W.buildEightDesks(S);
+    } else {
+      buildDesk(0,1.925,-1,false,'L1');
+      buildDesk(0,0.775,-1,false,'L2');
+      buildDesk(0,1.925, 1,false,'R1');
+      buildDesk(0,0.775, 1,true ,'R2');
+      dressDeskL1(); dressDeskL2(); dressDeskR1(); dressDeskR2();
+    }
     buildWardrobe();
     buildMiniFridge();
 
-    // 椅子（4 把桌前椅 + 1 把木椅挪到门口，中间通道完全让开）
-    buildChair(-0.80,1.92,-Math.PI/2,'grey','chairL1');
-    buildChair(-0.84,0.86,-Math.PI/2,'grey','chairL2');
-    buildChair( 0.82,1.88, Math.PI/2,'gaming','chairGaming');
-    buildChair( 0.86,0.80, Math.PI/2,'grey','chairR2');
-    buildChair( 1.34,3.12,-1.35,'wood','chairWood');
-
-    // 椅子上挂的衣服
-    addChairCloth(-0.80,1.92,-Math.PI/2,0x9fb4c8,0.55);
-    addChairCloth(-0.84,0.86,-Math.PI/2,0x22252a,0.62);
-    addChairCloth(0.82,1.88,Math.PI/2,0x1c1d20,0.60);
-    addChairCloth(0.86,0.80,Math.PI/2,0xbfc4c0,0.50);
+    // 椅子：八人版给八张窄桌各配一把，门口木椅保留
+    if(W.buildEightChairs){
+      W.buildEightChairs(S);
+      buildChair(1.34,3.12,-1.35,'wood','chairWood');
+    } else {
+      buildChair(-0.80,1.92,-Math.PI/2,'grey','chairL1');
+      buildChair(-0.84,0.86,-Math.PI/2,'grey','chairL2');
+      buildChair( 0.82,1.88, Math.PI/2,'gaming','chairGaming');
+      buildChair( 0.86,0.80, Math.PI/2,'grey','chairR2');
+      buildChair( 1.34,3.12,-1.35,'wood','chairWood');
+      // 椅子上挂的衣服
+      addChairCloth(-0.80,1.92,-Math.PI/2,0x9fb4c8,0.55);
+      addChairCloth(-0.84,0.86,-Math.PI/2,0x22252a,0.62);
+      addChairCloth(0.82,1.88,Math.PI/2,0x1c1d20,0.60);
+      addChairCloth(0.86,0.80,Math.PI/2,0xbfc4c0,0.50);
+    }
     // 木椅上的帆布袋
     const tote=new THREE.Mesh(new THREE.BoxGeometry(0.26,0.36,0.10),std({color:0xe7e2d3,roughness:.95}));
     tote.position.set(1.30,0.62,3.02); tote.rotation.x=0.08; tote.rotation.y=-0.5; S.add(tote);
@@ -717,6 +728,8 @@
     box(S,0.50,0.42,0.50,M.cardboard,0.95,0.21,3.20,0.08);
     box(S,0.44,0.30,0.44,M.cardboard,0.92,0.57,3.22,-0.06);
     box(S,0.40,0.30,0.34,std({color:0xb03a32,roughness:.85}),-0.95,0.15,2.95,0.2);
+    // 床帘/爬梯/八床床品等增量件，保持原房间不动，只补功能
+    if(W.buildBedExtras) W.buildBedExtras(S);
   };
 
   function addChairCloth(x,z,rot,color,h){
@@ -755,7 +768,7 @@
   }
 
   function buildWaterDispenser(){
-    const g=new THREE.Group(); g.position.set(1.02,0,1.36); S.add(g);
+    const g=new THREE.Group(); g.position.set(1.36,0,3.17); S.add(g);
     box(g,0.28,0.84,0.30,M.white,0,0.42,0);
     box(g,0.24,0.09,0.02,std({color:0x2a2d2e,roughness:.5}),0,0.70,0.151);
     // 两个龙头
@@ -770,8 +783,8 @@
     // 水桶上的塑料膜
     const wrap=new THREE.Mesh(new THREE.CylinderGeometry(0.128,0.128,0.31,16,1,true),std({color:0xe9eef0,roughness:.4,transparent:true,opacity:.16,side:THREE.DoubleSide}));
     wrap.position.y=1.005; g.add(wrap);
-    pick(g,'dispenser',new THREE.Vector3(1.02,0.9,1.55));
-    W.solid(0.87,1.17,1.20,1.52);
+    pick(g,'dispenser',new THREE.Vector3(1.36,0.9,3.36));
+    W.solid(1.21,1.51,3.01,3.33);
   }
 
   function buildGuitar(){
@@ -877,14 +890,14 @@
   }
 
   function buildFoldingChair(){
-    const g=new THREE.Group(); g.position.set(1.42,0,3.10); g.rotation.y=-1.1; S.add(g);
+    const g=new THREE.Group(); g.position.set(-0.70,0,3.30); g.rotation.y=-1.1; S.add(g);
     box(g,0.36,0.03,0.34,M.steelLight,0,0.45,0);
     box(g,0.34,0.32,0.03,M.steelLight,0,0.72,-0.16);
     [[-0.16,-0.15],[0.16,-0.15],[-0.16,0.15],[0.16,0.15]].forEach(p=>box(g,0.025,0.45,0.025,M.steel,p[0],0.225,p[1]));
     // 上面搭着一件衣服
     const cl=new THREE.Mesh(new THREE.PlaneGeometry(0.34,0.46),std({color:0x39424e,roughness:.95,side:THREE.DoubleSide}));
     cl.position.set(0,0.70,0.02); cl.rotation.x=-0.2; g.add(cl);
-    W.solid(1.22,1.62,2.90,3.30);
+    W.solid(-0.90,-0.50,3.10,3.50);
   }
 
 })();
