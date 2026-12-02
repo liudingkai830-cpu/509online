@@ -297,9 +297,9 @@
   }
 
   function buildPeople(){
-    // 509：三人都放在房间深处，入口和主通道留空
-    person({x:-0.52,z:-2.42,rot:Math.PI,pose:'stand',shirt:SHIRT[0],pants:PANTS[1],skin:SKIN[0],hair:HAIR[0]});
-    person({x:0.93,z:0.55,rot:-Math.PI/2,pose:'sit',shirt:SHIRT[2],pants:PANTS[0],skin:SKIN[1],hair:HAIR[1]});
+    // 509：两人在门前书桌自习，一人在阳台，主通道和玻璃门前留空
+    person({x:-0.93,z:0.55,rot:-Math.PI/2,pose:'sit',shirt:SHIRT[0],pants:PANTS[1],skin:SKIN[0],hair:HAIR[0]});
+    person({x:0.93,z:0.55,rot:Math.PI/2,pose:'sit',shirt:SHIRT[2],pants:PANTS[0],skin:SKIN[1],hair:HAIR[1]});
     person({x:1.30,z:-4.55,rot:Math.PI,pose:'stand',shirt:SHIRT[4],pants:PANTS[2],skin:SKIN[2],hair:HAIR[2]});
     // 邻居
     person({x:-9.05,z:0.05,rot:0,pose:'stand',shirt:SHIRT[3],pants:PANTS[0],skin:SKIN[0],hair:HAIR[3]});
