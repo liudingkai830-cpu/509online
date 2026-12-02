@@ -251,19 +251,19 @@
       <h2>509 · 按键说明</h2>
       <p class="sub">每个动作有自己的键，靠近物件时底部会列出可用按钮</p>
       <div class="keys">
-        <div class="k">走路</div><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或方向键，<kbd>Shift</kbd> 快走；走廊和室内都留了转身、错身的宽度</div>
+        <div class="k">走路</div><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或方向键，<kbd>Shift</kbd> 快走</div>
         <div class="k">看</div><div>鼠标移动；<kbd>Esc</kbd> 释放鼠标</div>
         <div class="k">跳跃</div><div><kbd>空格</kbd>；只在站立/走路时跳，不会跳上床或桌子</div>
-        <div class="k">主操作</div><div><kbd>F</kbd> 开门/关门（509 外门、内门、两间卫浴推拉门、邻居门）；洗漱台洗手；空调调温</div>
-        <div class="k">爬梯</div><div><kbd>G</kbd> 在同侧两床中间的直立梯上/下；到上铺平台后转身面向要躺的上铺，再按 <kbd>Z</kbd></div>
-        <div class="k">躺下 / 睡</div><div>下铺站床边按 <kbd>Z</kbd> 躺下；躺下后再按 <kbd>Z</kbd>，1.45 秒内再按一次 <kbd>Z</kbd> 才真正睡；<kbd>X</kbd> 可取消</div>
-        <div class="k">被子 / 帘</div><div><kbd>B</kbd> 躺下后盖 / 掀被子；<kbd>C</kbd> 拉 / 收当前床帘</div>
-        <div class="k">坐下 / 起身</div><div><kbd>C</kbd> 对准椅子坐下，<kbd>C</kbd> 或 <kbd>X</kbd> 起身</div>
-        <div class="k">立即醒</div><div><kbd>X</kbd> 睡着后立即醒；上铺醒后会回到爬梯平台，再按 <kbd>G</kbd> 下梯</div>
-        <div class="k">灯和空调</div><div><kbd>1</kbd> 顶灯 · <kbd>2</kbd> 走廊灯 · <kbd>3</kbd> 台灯 · <kbd>4</kbd> 卫浴灯 · <kbd>5</kbd> 空调</div>
+        <div class="k">交互</div><div><kbd>F</kbd> 主操作 / 开门 / 爬上铺；靠近物件时对准它</div>
+        <div class="k">次操作</div><div><kbd>G</kbd> 洗手台刷牙、洗衣机晾衣、另一侧上铺等第二动作</div>
+        <div class="k">躺下</div><div>下铺按 <kbd>Z</kbd>；上铺按 <kbd>F</kbd> 爬上铺，再按 <kbd>Z</kbd> 睡觉（有 1.2 秒缓冲）</div>
+        <div class="k">起身 / 醒</div><div><kbd>X</kbd> 起身；睡着后随时按 <kbd>X</kbd> 立即醒</div>
+        <div class="k">被子</div><div><kbd>B</kbd> 掀开 / 盖好当前床位的被子</div>
+        <div class="k">坐下 / 帘</div><div><kbd>C</kbd> 坐椅子；躺下时拉 / 收当前床位床帘</div>
+        <div class="k">灯和风</div><div><kbd>1</kbd> 顶灯 · <kbd>2</kbd> 吊扇 · <kbd>3</kbd> 空调 · <kbd>4</kbd> 阳台灯 · <kbd>5</kbd> 洗手间灯</div>
         <div class="k">说明</div><div><kbd>H</kbd> 打开 / 关闭这页说明</div>
       </div>
-      <div class="note">509 是八人间套间：进门先是门厅，左侧两间独立卫浴；继续往前开第二道门，右侧是双人洗漱台，里面是 8 张上下铺和 8 套桌椅。睡觉只认 Z 的第二下确认，F、空格和鼠标都不会误触；底部按钮在鼠标未锁定时也可以直接点。</div>
+      <div class="note">睡觉不会再被 F、鼠标左键或空格误触：躺下只代表躺下，Z 才是睡觉，X 随时起身。底部按钮在鼠标未锁定时也可以直接点。</div>
     </div>
   </div>
 
@@ -273,7 +273,7 @@
       <div class="num">509</div>
       <div class="rule"></div>
       <div class="name">509宿舍</div>
-      <div class="place">广西大学 · 八人间套间 · 双独立卫浴</div>
+      <div class="place">广西大学 · 八人间 · 原 509 + 走廊邻里</div>
       <div class="enter">点击进入</div>
     </div>
   </section>
@@ -284,14 +284,15 @@
     <div class="r2">点击回到 509</div>
   </div>
 
-  <div id="loading">正在打开 509 套间…</div>
+  <div id="loading">正在把 509 摆回原样…</div>
 
   <script src="lib/three.min.js"></script>
-  <script src="js/textures.js"></script>
-  <script src="js/audio.js"></script>
-  <script src="js/world.js"></script>
-  <script src="js/suite.js"></script>
-  <script src="js/suite-interactions.js"></script>
-  <script src="js/main.js"></script>
+  <script src="js/textures.js?v=20261202b"></script>
+  <script src="js/audio.js?v=20261202b"></script>
+  <script src="js/world.js?v=20261202b"></script>
+  <script src="js/furniture.js?v=20261202b"></script>
+  <script src="js/annex.js?v=20261202b"></script>
+  <script src="js/interactions.js?v=20261202b"></script>
+  <script src="js/main.js?v=20261202b"></script>
 </body>
 </html>
