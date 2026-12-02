@@ -18,7 +18,7 @@
   let actionsReady=false;
   const keys={};
   const vel=new THREE.Vector3();
-  const P={pos:new THREE.Vector3(0.10,0,2.92),eye:1.62,mode:'walk',locked:false,yaw:0,pitch:0,jumpY:0,jumpVy:0,jumpGround:true};
+  const P={pos:new THREE.Vector3(0.10,0,5.00),eye:1.62,mode:'walk',locked:false,yaw:0,pitch:0,jumpY:0,jumpVy:0,jumpGround:true};
   W.P=P;
 
   let gameTime=16.4, rain=false, rainState=false, timeAcc=0, birdT=18;
@@ -157,7 +157,7 @@
       return;
     }
     const kmap={
-      KeyF:'F',KeyG:'G',KeyZ:'Z',KeyX:'X',KeyC:'C',
+      KeyF:'F',KeyG:'G',KeyZ:'Z',KeyX:'X',KeyC:'C',KeyB:'B',
       Digit1:'1',Digit2:'2',Digit3:'3',Digit4:'4',Digit5:'5',
       Numpad1:'1',Numpad2:'2',Numpad3:'3',Numpad4:'4',Numpad5:'5'
     };
@@ -230,7 +230,8 @@
     if(key==='X'){ IX.wake(); return; }
     if(key==='C' && IX.state && IX.state.mode==='sit'){ IX.escape(); return; }
     if(key==='F'){ HINT.show('走近一点，对准物件再按 F',1400); return; }
-    if(key==='Z'){ HINT.show('走到下铺床边，按 Z 躺下',1600); return; }
+    if(key==='Z'){ HINT.show('走到床边的梯子按 G 上铺，或对准下铺按 Z',1800); return; }
+    if(key==='B'){ HINT.show('躺下后才能按 B 盖被子',1400); return; }
   }
 
   function renderActions(){
@@ -374,8 +375,8 @@
     const nx=P.pos.x+vel.x*dt, nz=P.pos.z+vel.z*dt;
     if(!blocked(nx,P.pos.z)) P.pos.x=nx; else vel.x=0;
     if(!blocked(P.pos.x,nz)) P.pos.z=nz; else vel.z=0;
-    P.pos.x=Math.max(-2.95,Math.min(2.95,P.pos.x));
-    P.pos.z=Math.max(-5.92,Math.min(7.70,P.pos.z));
+    P.pos.x=Math.max(W.BOUNDS?W.BOUNDS.x0:-13.8,Math.min(W.BOUNDS?W.BOUNDS.x1:13.8,P.pos.x));
+    P.pos.z=Math.max(W.BOUNDS?W.BOUNDS.z0:-10.0,Math.min(W.BOUNDS?W.BOUNDS.z1:7.2,P.pos.z));
     const sp=Math.hypot(vel.x,vel.z);
     if(sp>0.25){
       walkPhase+=dt*sp*6.4;
