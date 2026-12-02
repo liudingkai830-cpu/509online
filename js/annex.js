@@ -443,8 +443,8 @@
       W.pick(g,id,new THREE.Vector3(x,1.05,z));
       W.refs[id]=g;
     }
-    ladder(-0.60,-1.70,'ladderL');
-    ladder( 0.60,-1.70,'ladderR');
+    ladder(-0.60,-2.70,'ladderL');
+    ladder( 0.60,-2.70,'ladderR');
     // 给床品加可交互标记，旧版没有被子开关
     W.refs.bedBlankets=W.refs.bedBlankets||{};
     Object.keys(BED_LOGICAL).forEach(id=>{
