@@ -133,18 +133,13 @@
     scene.fog = new THREE.FogExp2(0xc3c0b4, 0.0045);
     buildEnvironmentMap(scene, renderer);
     buildSky(scene);
-    // 新版套间：外壳、双卫浴、八人间、走廊、邻居宿舍
-    if(W.buildSuite){
-      if(W.buildOutside) W.buildOutside(scene);
-      W.buildSuite(scene, renderer);
-      return;
-    }
     buildRoom();
     buildEntry();
     buildFarWall();
     buildBalcony();
     buildShower();
     buildCorridor();
+    if(W.buildAnnex) W.buildAnnex(scene);
     buildOutside();
     buildLights();
     buildDust();
@@ -345,9 +340,8 @@
     // 门牌：509宿舍 / 证书 / 禁烟（贴在门扇上，开门时一起动）
     const signG=new THREE.Group(); signG.position.set(0.44,0,0.072); door.add(signG);
     const apple=new THREE.Mesh(new THREE.PlaneGeometry(0.34,0.106), new THREE.MeshBasicMaterial({map:T.appleDorm}));
-    apple.position.set(0,1.38,0.001); signG.add(apple);
-    const n509=new THREE.Mesh(new THREE.PlaneGeometry(0.17,0.106), new THREE.MeshBasicMaterial({map:T.num509,transparent:true}));
-    n509.position.set(0,1.27,0.002); signG.add(n509);
+    apple.position.set(0,1.34,0.001); signG.add(apple);
+    // 只保留一块门牌，取消重复的椭圆 509 小牌
     const cert=new THREE.Mesh(new THREE.PlaneGeometry(0.30,0.215), new THREE.MeshBasicMaterial({map:T.cert}));
     cert.position.set(-0.01,1.66,0.001); signG.add(cert);
     const ns=new THREE.Mesh(new THREE.PlaneGeometry(0.10,0.062), new THREE.MeshBasicMaterial({map:T.noSmoke}));
@@ -773,40 +767,8 @@
 
   /* ---------------- 509 门口的开放平台（只保留这一间） ---------------- */
   function buildCorridor(){
-    const S=W.scene;
-    // 平台地面 6.0×4.2
-    const f=new THREE.Mesh(new THREE.PlaneGeometry(6.0,4.2),M.floor);
-    f.rotation.x=-Math.PI/2; f.position.set(0,0.001,5.70); f.receiveShadow=true; S.add(f);
-    // 509 两侧的空白外墙，隔壁宿舍已经拆掉
-    wallBox(1.30,2.85,0.12,-2.35,1.425,3.66);
-    wallBox(1.30,2.85,0.12, 2.35,1.425,3.66);
-    // 外墙压顶
-    box(S,6.0,0.06,0.18,M.cream2,0,2.87,3.66);
-    // 女儿墙：左右 + 远端，围出一块开阔平台
-    wallBox(0.14,1.08,4.2,-3.00,0.54,5.70);
-    wallBox(0.14,1.08,4.2, 3.00,0.54,5.70);
-    wallBox(6.0,1.08,0.14,0,0.54,7.80);
-    box(S,0.20,0.05,4.26,M.cream2,-3.00,1.10,5.70);
-    box(S,0.20,0.05,4.26,M.cream2, 3.00,1.10,5.70);
-    box(S,6.06,0.05,0.20,M.cream2,0,1.10,7.80);
-    // 门口壁灯（晚上开门时亮）
-    const bracket=box(S,0.16,0.05,0.05,M.steelDark,0.90,2.30,3.55);
-    const shade=box(S,0.16,0.10,0.14,M.cream,0.90,2.24,3.60);
-    const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.035,8,6),new THREE.MeshBasicMaterial({color:0x5a564c}));
-    bulb.position.set(0.90,2.20,3.62); S.add(bulb);
-    const pl=new THREE.PointLight(0xffd9a8,0,4.5,2); pl.position.set(0.90,2.16,3.70); S.add(pl);
-    W.refs.corridorLight=pl; W.refs.corridorBulb=bulb;
-    // 桶装水
-    addWaterBottle(S,-2.40,4.60,0.20);
-    addWaterBottle(S,-2.12,4.86,0.20);
-    // 原门口斜靠的伞已移除：那根细杆在门外很突兀，也不是宿舍固定物件
-    // 碰撞
-    W.solid(-3.07,-2.93,3.58,7.94);
-    W.solid( 2.93,3.07,3.58,7.94);
-    W.solid(-3.07,3.07,7.73,7.94);
-    W.solid(-3.00,-1.70,3.54,3.78);
-    W.solid( 1.70,3.00,3.54,3.78);
-    W.solid(-2.62,-1.92,4.38,5.08);
+    // 原门外平台已取消：走廊、邻居宿舍和门外公共区域由 annex.js 增量搭建，
+    // 509 室内、后部玻璃门、左侧卫浴和右侧阳台保持原样。
   }
   function addWaterBottle(S,x,z,r){
     const g=new THREE.Group(); g.position.set(x,0,z); S.add(g);
@@ -845,18 +807,16 @@
     box(S,44,22,0.6,std({map:T.facadeFar,color:0xd8d3c7,roughness:.95}),-4,5,-30);
     box(S,26,16,0.6,std({map:T.facadeFar,color:0xcdc7ba,roughness:.95}),22,4,-22,0.2);
     // 棕榈
-    // 棕榈：全部放到新宿舍楼立面之外，避免穿进 509 的加长房间
-    addPalm(S,-18.4,-18.6,6.4);
-    addPalm(S,-12.4,-19.4,5.8);
-    addPalm(S, 16.3,-18.0,6.1);
-    addPalm(S, 20.5,-20.5,5.2);
+    addPalm(S,-3.4,-7.6,6.4);
+    addPalm(S, 1.4,-8.4,5.8);
+    addPalm(S, 4.3,-8.0,6.1);
+    addPalm(S,-6.5,-9.5,5.2);
     // 509 门口平台外的楼与棕榈（把距离拉开，留出天空）
     box(S,18,14,0.5,std({map:T.facadeFar,color:0xd6d0c4,roughness:.95}),3,3,14.5);
     addPalm(S,-4.4,9.4,5.6);
     addPalm(S, 4.2,9.8,6.0);
     addPalm(S,-7.2,11.0,5.0);
   }
-  W.buildOutside=buildOutside;
   function addPalm(S,x,z,height){
     const g=new THREE.Group(); g.position.set(x,-4.2,z); S.add(g);
     const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.24,height,8),std({color:0x6e5a44,roughness:.95}));
@@ -1006,24 +966,15 @@
 
     // 太阳光
     const sun=W.sun;
-    const suiteSun=!!(sun.userData&&sun.userData.suite);
+    sun.position.copy(dir).multiplyScalar(16);
+    sun.target.position.set(0,0,0);
     const I=lightFactor*(rain?0.45:1)*1.9;
-    if(suiteSun){
-      // 套间版：室内光源固定，避免午后斜阳在门厅切出硬阴影/闪烁
-      sun.position.set(-8,13,-14); sun.target.position.set(0,0,0);
-      sun.intensity=day?Math.min(0.95,I*0.5):0.08;
-      sun.color.setHex(hours<8.2||hours>17.2?0xffb277:0xfff4e0);
-      sun.castShadow=false;
-    } else {
-      sun.position.copy(dir).multiplyScalar(16);
-      sun.target.position.set(0,0,0);
-      sun.intensity=I;
-      sun.color.setHex(hours<8.2||hours>17.2?0xffae74:0xfff4e0);
-      sun.castShadow=I>0.05;
-      // 夜里月光
-      if(!day){
-        sun.position.set(12,14,-18); sun.intensity=0.12; sun.color.setHex(0x9fb6d8); sun.castShadow=false;
-      }
+    sun.intensity=I;
+    sun.color.setHex(hours<8.2||hours>17.2?0xffae74:0xfff4e0);
+    sun.castShadow=I>0.05 && !W.noSunShadow;
+    // 夜里月光
+    if(!day){
+      sun.position.set(12,14,-18); sun.intensity=0.12; sun.color.setHex(0x9fb6d8); sun.castShadow=false;
     }
     W.hemi.intensity=day?0.50:0.08;
     W.hemi.color.setHex(rain?0xa6b0b5:(day?0xd6e3ef:0x30405a));
