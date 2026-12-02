@@ -262,7 +262,7 @@
     if(!d) return;
     // 先站到同侧两床中间的爬梯前，再进入上铺，避免直接“飘”上去
     const lx=d.x>0?0.52:-0.52;
-    go({x:lx,z:-1.68,eye:1.62,yaw:d.x>0?Math.PI:0,pitch:0.05,mode:'walk',locked:true},0.34);
+    go({x:lx,z:-2.66,eye:1.62,yaw:d.x>0?-Math.PI/2:Math.PI/2,pitch:0.05,mode:'walk',locked:true},0.34);
     setTimeout(()=>{ if(st.mode==='walk') lieBed(id,'top'); },360);
   }
   function toggleBlanket(id){
